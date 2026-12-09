@@ -104,10 +104,6 @@
             Rekap Kelas
           </button>
         </div>
-        <button id="btnCloudSync" type="button" title="Pengaturan Sinkronisasi Cloud (Firebase)" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs font-medium flex items-center gap-1.5 transition">
-          <span id="cloudDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-          <span id="cloudBtnLabel">Cloud: Lokal</span>
-        </button>
         <button id="btnBackupJSON" type="button" title="Unduh cadangan seluruh data (.json)" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-medium transition">
           Backup
         </button>
@@ -376,39 +372,6 @@
   </main>
   </div>
 
-  <!-- Modal: Pengaturan Cloud Sync (Firebase) -->
-  <div id="modalCloudSync" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-lg font-bold text-slate-900">Sinkronisasi Database Online</h3>
-        <button type="button" data-close-modal="modalCloudSync" class="text-slate-400 hover:text-slate-600 p-1">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-      <p class="text-xs text-slate-500 mb-4 leading-relaxed">
-        Hubungkan ke <strong>Firebase Realtime Database</strong> gratis agar data kelas, siswa, absensi, dan password otomatis sama di semua HP dan akun berbeda.
-      </p>
-      <form id="formCloudSync" class="space-y-3.5">
-        <div>
-          <label for="cloudUrlInput" class="block text-xs font-semibold text-slate-700 mb-1">URL Firebase Realtime Database</label>
-          <input id="cloudUrlInput" type="url" placeholder="https://nama-project-default-rtdb.firebaseio.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-        <div id="cloudSyncStatusMsg" class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-          Status: Menggunakan penyimpanan lokal browser.
-        </div>
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
-          <div class="flex gap-2">
-            <button id="btnPullCloud" type="button" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50">Ambil dari Cloud</button>
-            <button id="btnPushCloud" type="button" class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-xs font-medium text-indigo-700 hover:bg-indigo-100">Kirim ke Cloud</button>
-          </div>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Simpan &amp; Aktifkan</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- Modal: Edit Kelas -->
   <div id="modalEditClass" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
@@ -611,15 +574,6 @@
 
   <script>
     (function () {
-      // === KONFIGURASI DATABASE ONLINE (FIREBASE REALTIME DATABASE) ===
-      // Terhubung ke project Firebase: absensi-ckm2-default-rtdb
-      const DEFAULT_CLOUD_DB_URL = 'https://absensi-ckm2-default-rtdb.asia-southeast1.firebasedatabase.app';
-      const CLOUD_FALLBACK_URLS = [
-        'https://absensi-ckm2-default-rtdb.asia-southeast1.firebasedatabase.app',
-        'https://absensi-ckm2-default-rtdb.firebaseio.com',
-        'https://absensi-ckm2-default-rtdb.europe-west1.firebasedatabase.app'
-      ];
-      const CLOUD_URL_KEY = 'absensi_ckm2_cloud_url_v1';
       const STORAGE_KEY = 'absensi_kelas_digital_v1';
       const STATUSES = [
         { key: 'HADIR', label: 'HADIR', active: 'bg-emerald-600 text-white border-emerald-600 shadow-xs', idle: 'bg-white text-slate-600 border-slate-200 hover:border-emerald-300 hover:text-emerald-700', cardBg: 'bg-emerald-50 border-emerald-200 text-emerald-700' },
@@ -742,138 +696,7 @@
         });
       }
 
-      let cloudSyncTimer = null;
-
-      function getCloudDbUrl() {
-        try {
-          const saved = (localStorage.getItem(CLOUD_URL_KEY) || '').trim();
-          if (saved) return saved.replace(/\/+$/, '');
-        } catch (e) {}
-        return (DEFAULT_CLOUD_DB_URL || '').trim().replace(/\/+$/, '');
-      }
-
-      function updateCloudBadge(status, detail) {
-        const dot = document.getElementById('cloudDot');
-        const label = document.getElementById('cloudBtnLabel');
-        const msg = document.getElementById('cloudSyncStatusMsg');
-        if (!dot || !label) return;
-        if (status === 'connected') {
-          dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-          label.textContent = 'Cloud: Aktif';
-          if (msg && detail) msg.textContent = detail;
-        } else if (status === 'syncing') {
-          dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
-          label.textContent = 'Cloud: Sinkron...';
-          if (msg && detail) msg.textContent = detail;
-        } else if (status === 'error') {
-          dot.className = 'w-2 h-2 rounded-full bg-rose-500';
-          label.textContent = 'Cloud: Gagal';
-          if (msg && detail) msg.textContent = detail;
-        } else {
-          dot.className = 'w-2 h-2 rounded-full bg-slate-400';
-          label.textContent = 'Cloud: Lokal';
-          if (msg) msg.textContent = detail || 'Status: Menggunakan penyimpanan lokal browser.';
-        }
-      }
-
-      async function pushToCloud(silent) {
-        const baseUrl = getCloudDbUrl();
-        if (!baseUrl) return false;
-        updateCloudBadge('syncing', 'Mengirim data ke Cloud...');
-        try {
-          const payload = {
-            updatedAt: state.updatedAt || Date.now(),
-            state: state,
-            auth: getAuthCreds()
-          };
-          const res = await fetch(`${baseUrl}/ckm2_data.json`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          updateCloudBadge('connected', 'Tersinkron ke Cloud (' + formatNowTime() + ')');
-          if (!silent) showToast('Data berhasil dikirim ke Cloud.');
-          return true;
-        } catch (e) {
-          updateCloudBadge('error', 'Gagal kirim ke Cloud: periksa URL atau Rules Firebase.');
-          if (!silent) showToast('Gagal mengirim data ke Cloud.');
-          return false;
-        }
-      }
-
-      async function pullFromCloud(silent, forceApply) {
-        const baseUrl = getCloudDbUrl();
-        if (!baseUrl) {
-          updateCloudBadge('local');
-          return false;
-        }
-        updateCloudBadge('syncing', 'Mengambil data dari Cloud...');
-        try {
-          let activeUrl = baseUrl;
-          let res = await fetch(`${activeUrl}/ckm2_data.json?t=${Date.now()}`);
-          if (!res.ok && !localStorage.getItem(CLOUD_URL_KEY) && Array.isArray(CLOUD_FALLBACK_URLS)) {
-            for (const candidate of CLOUD_FALLBACK_URLS) {
-              if (candidate === activeUrl) continue;
-              try {
-                const probe = await fetch(`${candidate}/ckm2_data.json?t=${Date.now()}`);
-                if (probe.ok) {
-                  activeUrl = candidate;
-                  res = probe;
-                  localStorage.setItem(CLOUD_URL_KEY, candidate);
-                  break;
-                }
-              } catch (err) {}
-            }
-          }
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const data = await res.json();
-          if (data && data.state && Array.isArray(data.state.classes)) {
-            const localUpdated = state.updatedAt || 0;
-            const cloudUpdated = data.updatedAt || data.state.updatedAt || 0;
-            if (forceApply || cloudUpdated >= localUpdated || !localStorage.getItem(STORAGE_KEY)) {
-              state = data.state;
-              if (!state.activeDate) state.activeDate = getTodayISO();
-              if (!state.activeTab) state.activeTab = 'absen';
-              if (!state.records) state.records = {};
-              if (!state.sesi) state.sesi = 'KELOMPOK';
-              const serialized = JSON.stringify(state);
-              try { localStorage.setItem(STORAGE_KEY, serialized); } catch (e) {}
-              idbPut(STORAGE_KEY, serialized);
-              if (data.auth && data.auth.username && data.auth.password) {
-                const authSer = JSON.stringify(data.auth);
-                try { localStorage.setItem(AUTH_KEY, authSer); } catch (e) {}
-                idbPut(AUTH_KEY, authSer);
-              }
-              if (!document.getElementById('appWrapper').classList.contains('hidden')) {
-                renderAll();
-              }
-            }
-            updateCloudBadge('connected', 'Tersinkron dari Cloud (' + formatNowTime() + ')');
-            if (!silent) showToast('Data terbaru berhasil diambil dari Cloud.');
-            return true;
-          } else {
-            // Cloud masih kosong, kirim state lokal ke cloud
-            await pushToCloud(true);
-            return true;
-          }
-        } catch (e) {
-          updateCloudBadge('error', 'Gagal terhubung ke Cloud: periksa URL atau Rules Firebase.');
-          if (!silent) showToast('Gagal mengambil data dari Cloud.');
-          return false;
-        }
-      }
-
-      function scheduleCloudPush() {
-        if (!getCloudDbUrl()) return;
-        if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
-        cloudSyncTimer = setTimeout(() => {
-          pushToCloud(true);
-        }, 500);
-      }
-
-      function saveState(skipCloud) {
-        state.updatedAt = Date.now();
+      function saveState() {
         const serialized = JSON.stringify(state);
         try {
           localStorage.setItem(STORAGE_KEY, serialized);
@@ -884,7 +707,6 @@
           }
         }
         idbPut(STORAGE_KEY, serialized);
-        if (!skipCloud) scheduleCloudPush();
       }
 
       function getActiveClass() {
@@ -2070,7 +1892,6 @@
           localStorage.setItem(AUTH_KEY, serialized);
         } catch (e) {}
         idbPut(AUTH_KEY, serialized);
-        scheduleCloudPush();
       }
 
       function isLoggedIn() {
@@ -2208,45 +2029,7 @@
         showToast('Password berhasil direset oleh Admin.');
       });
 
-      // Cloud Sync Modal Listeners
-      document.getElementById('btnCloudSync').addEventListener('click', () => {
-        document.getElementById('cloudUrlInput').value = getCloudDbUrl();
-        updateCloudBadge(getCloudDbUrl() ? 'connected' : 'local');
-        document.getElementById('modalCloudSync').classList.remove('hidden');
-      });
-
-      document.getElementById('formCloudSync').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const url = document.getElementById('cloudUrlInput').value.trim().replace(/\/+$/, '');
-        try {
-          if (url) localStorage.setItem(CLOUD_URL_KEY, url);
-          else localStorage.removeItem(CLOUD_URL_KEY);
-        } catch (err) {}
-        if (!url) {
-          updateCloudBadge('local');
-          closeModal('modalCloudSync');
-          showToast('Mode penyimpanan lokal diaktifkan.');
-          return;
-        }
-        const ok = await pullFromCloud(false, false);
-        if (ok) closeModal('modalCloudSync');
-      });
-
-      document.getElementById('btnPullCloud').addEventListener('click', async () => {
-        const url = document.getElementById('cloudUrlInput').value.trim().replace(/\/+$/, '');
-        if (!url) { showToast('Masukkan URL Firebase terlebih dahulu.'); return; }
-        try { localStorage.setItem(CLOUD_URL_KEY, url); } catch (e) {}
-        await pullFromCloud(false, true);
-      });
-
-      document.getElementById('btnPushCloud').addEventListener('click', async () => {
-        const url = document.getElementById('cloudUrlInput').value.trim().replace(/\/+$/, '');
-        if (!url) { showToast('Masukkan URL Firebase terlebih dahulu.'); return; }
-        try { localStorage.setItem(CLOUD_URL_KEY, url); } catch (e) {}
-        await pushToCloud(false);
-      });
-
-      // Init & IndexedDB + Cloud recovery
+      // Init & IndexedDB fallback recovery if localStorage was cleared
       (async function initApp() {
         try {
           if (!localStorage.getItem(STORAGE_KEY)) {
@@ -2263,17 +2046,7 @@
             }
           }
         } catch (e) {}
-        if (getCloudDbUrl()) {
-          await pullFromCloud(true, false);
-        } else {
-          updateCloudBadge('local');
-        }
         applyAuthUI(isLoggedIn());
-        setInterval(() => {
-          if (getCloudDbUrl() && isLoggedIn() && document.visibilityState === 'visible') {
-            pullFromCloud(true, false);
-          }
-        }, 15000);
       })();
     })();
   </script>
