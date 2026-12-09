@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Absensi Digital CKM2</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .status-btn {
+      transition: all 0.15s ease;
+    }
+    .status-btn:active {
+      transform: scale(0.96);
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Login Screen -->
+  <section id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-indigo-50 via-slate-50 to-sky-50">
+    <div class="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-xl p-6 sm:p-8">
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-md mb-3">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <h1 class="text-xl font-bold text-slate-900">Absensi Digital CKM2</h1>
+        <p class="text-sm text-slate-500 mt-1">Silakan masuk untuk mengelola absensi kelas</p>
+      </div>
+
+      <form id="formLogin" class="space-y-4">
+        <div>
+          <label for="loginUsername" class="block text-sm font-medium text-slate-700 mb-1">Username</label>
+          <input id="loginUsername" type="text" required autocomplete="username" placeholder="Masukkan username" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="loginPassword" class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+          <div class="relative">
+            <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Masukkan password" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 pr-11 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button id="btnTogglePass" type="button" title="Tampilkan/Sembunyikan Password" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="loginError" class="hidden rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium px-3.5 py-2.5"></div>
+
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition">
+          Masuk ke Absensi
+        </button>
+      </form>
+
+      <div class="mt-4 text-center">
+        <button id="btnForgotPass" type="button" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 hover:underline transition">
+          Lupa password? (Khusus Admin)
+        </button>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- App Wrapper -->
+  <div id="appWrapper" class="hidden min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold text-slate-900 leading-tight">Absensi Digital CKM2</h1>
+          <p class="text-xs text-slate-500">Format: HADIR • IZIN • SDC • SAKIT • ALFA</p>
+        </div>
+      </div>
+
+      <!-- Navigation & Account -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <button id="tabBtnAbsen" type="button" class="px-3.5 py-1.5 rounded-lg text-sm font-medium bg-white text-indigo-600 shadow-sm transition">
+            Absen Harian
+          </button>
+          <button id="tabBtnRekap" type="button" class="px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition">
+            Rekap Kelas
+          </button>
+        </div>
+        <button id="btnBackupJSON" type="button" title="Unduh cadangan seluruh data (.json)" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-medium transition">
+          Backup
+        </button>
+        <button id="btnRestoreJSON" type="button" title="Pulihkan data dari file backup (.json)" class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs font-medium transition">
+          Restore
+        </button>
+        <input id="restoreFileInput" type="file" accept=".json,application/json" class="hidden" />
+        <button id="btnOpenChangePass" type="button" title="Ganti Password" class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs font-medium transition">
+          Password
+        </button>
+        <button id="btnLogout" type="button" title="Keluar" class="px-3 py-1.5 rounded-xl border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs font-medium transition">
+          Keluar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
+
+    <!-- Class & Date Control Bar -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm no-print">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+        <!-- Pilih Kelas -->
+        <div class="md:col-span-5">
+          <label for="classSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Pilih Kelas</label>
+          <div class="flex flex-wrap gap-2">
+            <select id="classSelect" class="flex-1 min-w-[150px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+            </select>
+            <button id="btnOpenAddClass" type="button" title="Tambah Kelas Baru" class="px-3.5 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-medium text-sm flex items-center gap-1.5 transition shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Kelas</span>
+            </button>
+            <button id="btnOpenEditClass" type="button" title="Edit Kelas Ini" class="p-2.5 rounded-xl border border-slate-200 text-slate-500 hover:text-indigo-600 hover:border-indigo-200 hover:bg-indigo-50 transition shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+            </button>
+            <button id="btnDeleteClass" type="button" title="Hapus Kelas Terpilih" class="px-3 py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 font-medium text-sm flex items-center gap-1 transition shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              <span>Hapus</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Pilih Tanggal -->
+        <div class="md:col-span-3">
+          <label for="dateInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Tanggal Absensi</label>
+          <input id="dateInput" type="date" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+        </div>
+
+        <!-- Aksi Cepat -->
+        <div class="md:col-span-4 flex flex-wrap gap-2 md:justify-end">
+          <button id="btnOpenAddStudent" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium flex items-center gap-1.5 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+            </svg>
+            <span>Tambah Siswa</span>
+          </button>
+          <button id="btnCopyWA" type="button" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium flex items-center gap-1.5 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+            </svg>
+            <span>Salin Laporan</span>
+          </button>
+          <button id="btnExportCSV" type="button" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium flex items-center gap-1.5 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>CSV</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Summary Cards -->
+    <section id="summaryCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <!-- Populated by JS -->
+    </section>
+
+    <!-- VIEW 1: Absen Harian -->
+    <section id="viewAbsen" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <!-- Toolbar inside card -->
+      <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[220px]">
+          <div class="relative flex-1 max-w-xs">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input id="searchInput" type="text" placeholder="Cari nama atau NIS..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <select id="statusFilter" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">Semua Status</option>
+            <option value="HADIR">HADIR</option>
+            <option value="IZIN">IZIN</option>
+            <option value="SDC">SDC</option>
+            <option value="SAKIT">SAKIT</option>
+            <option value="ALFA">ALFA</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btnMarkAllHadir" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium transition shadow-sm">
+            Tandai Semua HADIR
+          </button>
+          <button id="btnClearDay" type="button" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 text-sm font-medium transition">
+            Reset Hari Ini
+          </button>
+        </div>
+      </div>
+
+      <!-- Barcode Scanner Bar -->
+      <div class="px-4 sm:px-5 py-3.5 bg-indigo-50/70 border-b border-indigo-100 no-print">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2 text-indigo-700 font-semibold text-sm shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10M7 8h10M7 16h10" />
+            </svg>
+            <span>Scan Barcode / NIS:</span>
+          </div>
+          <div class="relative flex-1 min-w-[220px] max-w-md">
+            <input id="barcodeInput" type="text" autocomplete="off" placeholder="Arahkan kursor & scan kartu siswa (lalu Enter)..." class="w-full rounded-xl border border-indigo-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <button id="btnToggleCamScan" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-xs shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span id="btnToggleCamText">Scan Kamera / Webcam</span>
+          </button>
+          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer select-none">
+            <input id="chkAutoFocusScan" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <span>Kunci Fokus Scanner</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer select-none">
+            <input id="chkBeepSound" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <span>Suara Beep</span>
+          </label>
+        </div>
+        <div id="cameraScanPanel" class="hidden mt-3 p-3.5 rounded-xl bg-white border border-indigo-200 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+              <label for="cameraSelect" class="text-xs font-semibold text-slate-600 shrink-0">Pilih Kamera:</label>
+              <select id="cameraSelect" class="flex-1 max-w-xs rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+            </div>
+            <button id="btnCloseCamScan" type="button" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition">
+              Tutup Kamera
+            </button>
+          </div>
+          <div id="qrReader" class="w-full max-w-sm mx-auto rounded-xl overflow-hidden bg-slate-900 min-h-[200px]"></div>
+          <p class="text-[11px] text-slate-500 text-center">Arahkan QR Code / Barcode kartu siswa ke kamera HP atau webcam.</p>
+        </div>
+        <div id="scanFeedback" class="hidden mt-2 text-xs font-medium px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5"></div>
+      </div>
+
+      <!-- Student Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <th class="py-3 px-4 w-12 text-center">No</th>
+              <th class="py-3 px-4 min-w-[180px]">Nama Siswa</th>
+              <th class="py-3 px-4 min-w-[330px]">Status Kehadiran</th>
+              <th class="py-3 px-4 min-w-[180px]">Keterangan</th>
+              <th class="py-3 px-4 w-14 text-center no-print">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="studentTableBody" class="divide-y divide-slate-100 text-sm">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div id="emptyStudentState" class="hidden py-12 px-4 text-center">
+        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        </div>
+        <p class="text-slate-700 font-medium">Tidak ada siswa yang ditampilkan</p>
+        <p class="text-slate-500 text-sm mt-1">Tambahkan siswa baru atau ubah filter pencarian Anda.</p>
+      </div>
+    </section>
+
+    <!-- VIEW 2: Rekap Kelas -->
+    <section id="viewRekap" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="rekapTitle" class="text-base font-bold text-slate-900">Rekapitulasi Kehadiran</h2>
+            <p id="rekapSubtitle" class="text-xs text-slate-500 mt-0.5">Akumulasi seluruh tanggal yang tercatat di kelas ini</p>
+          </div>
+          <div class="flex items-center gap-2 no-print">
+            <button id="btnExportRekapPDF" type="button" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium flex items-center gap-1.5 transition shadow-xs">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>Unduh PDF</span>
+            </button>
+            <button id="btnResetAllData" type="button" class="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-medium transition">
+              Reset Data Awal
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Periode Rekap -->
+        <div class="flex flex-wrap items-center gap-2.5 pt-1 no-print">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Periode:</span>
+          <select id="rekapPeriodType" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">Semua Waktu</option>
+            <option value="DAY">Per Hari / Per Tanggal</option>
+            <option value="RANGE">Rentang Tanggal</option>
+            <option value="WEEK">Per Minggu (Senin - Minggu)</option>
+            <option value="MONTH">Per Bulan</option>
+          </select>
+          <div id="rekapDayWrap" class="hidden flex items-center gap-2">
+            <label for="rekapDayDate" class="text-xs text-slate-500">Pilih tanggal:</label>
+            <input id="rekapDayDate" type="date" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div id="rekapRangeWrap" class="hidden flex flex-wrap items-center gap-2">
+            <label for="rekapStartDate" class="text-xs text-slate-500">Dari:</label>
+            <input id="rekapStartDate" type="date" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <label for="rekapEndDate" class="text-xs text-slate-500">s.d.</label>
+            <input id="rekapEndDate" type="date" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div id="rekapWeekWrap" class="hidden flex items-center gap-2">
+            <label for="rekapWeekDate" class="text-xs text-slate-500">Pilih tanggal di minggu tsb:</label>
+            <input id="rekapWeekDate" type="date" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div id="rekapMonthWrap" class="hidden flex items-center gap-2">
+            <label for="rekapMonthInput" class="text-xs text-slate-500">Pilih bulan:</label>
+            <input id="rekapMonthInput" type="month" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="rekapSesiInput" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Sesi:</label>
+            <input id="rekapSesiInput" type="text" value="KELOMPOK" placeholder="Contoh: KELOMPOK" class="w-32 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <th class="py-3 px-4 w-12 text-center">No</th>
+              <th class="py-3 px-4">Nama Siswa</th>
+              <th class="py-3 px-4 text-center text-emerald-700">HADIR</th>
+              <th class="py-3 px-4 text-center text-sky-700">IZIN</th>
+              <th class="py-3 px-4 text-center text-violet-700">SDC</th>
+              <th class="py-3 px-4 text-center text-amber-700">SAKIT</th>
+              <th class="py-3 px-4 text-center text-rose-700">ALFA</th>
+              <th class="py-3 px-4 text-center">Kehadiran</th>
+            </tr>
+          </thead>
+          <tbody id="rekapTableBody" class="divide-y divide-slate-100 text-sm">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+  </div>
+
+  <!-- Modal: Edit Kelas -->
+  <div id="modalEditClass" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Edit Data Kelas</h3>
+        <button type="button" data-close-modal="modalEditClass" class="text-slate-400 hover:text-slate-600 p-1">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="formEditClass" class="space-y-4">
+        <div>
+          <label for="editClassNameInput" class="block text-sm font-medium text-slate-700 mb-1">Nama Kelas</label>
+          <input id="editClassNameInput" type="text" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="editHomeroomInput" class="block text-sm font-medium text-slate-700 mb-1">Wali Pengajian (Opsional)</label>
+          <input id="editHomeroomInput" type="text" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modalEditClass" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Siswa -->
+  <div id="modalEditStudent" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Edit Data Siswa</h3>
+        <button type="button" data-close-modal="modalEditStudent" class="text-slate-400 hover:text-slate-600 p-1">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="formEditStudent" class="space-y-4">
+        <input id="editStudentIdInput" type="hidden" />
+        <div>
+          <label for="editStudentNisInput" class="block text-sm font-medium text-slate-700 mb-1">NIS / Kode Barcode (Opsional)</label>
+          <input id="editStudentNisInput" type="text" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="editStudentNameInput" class="block text-sm font-medium text-slate-700 mb-1">Nama Siswa</label>
+          <input id="editStudentNameInput" type="text" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modalEditStudent" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Ganti Password -->
+  <div id="modalChangePass" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Ganti Password</h3>
+        <button type="button" data-close-modal="modalChangePass" class="text-slate-400 hover:text-slate-600 p-1">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="formChangePass" class="space-y-3.5">
+        <div>
+          <label for="oldPassInput" class="block text-xs font-medium text-slate-700 mb-1">Password Lama</label>
+          <input id="oldPassInput" type="password" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="newPassInput" class="block text-xs font-medium text-slate-700 mb-1">Password Baru</label>
+          <input id="newPassInput" type="password" required minlength="4" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="confirmPassInput" class="block text-xs font-medium text-slate-700 mb-1">Ulangi Password Baru</label>
+          <input id="confirmPassInput" type="password" required minlength="4" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="adminPinSettingInput" class="block text-xs font-medium text-slate-700 mb-1">Kode Otorisasi Admin (untuk Lupa Password)</label>
+          <input id="adminPinSettingInput" type="text" required minlength="4" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div id="changePassError" class="hidden text-xs font-medium text-rose-600"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modalChangePass" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Lupa Password (Khusus Admin) -->
+  <div id="modalForgotPass" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold text-slate-900">Reset Password (Admin)</h3>
+        <button type="button" data-close-modal="modalForgotPass" class="text-slate-400 hover:text-slate-600 p-1">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-4">
+        Hanya Admin yang dapat merubah password. Masukkan Kode Otorisasi Admin untuk melanjutkan.
+      </p>
+      <form id="formForgotPass" class="space-y-3.5">
+        <div>
+          <label for="adminPinInput" class="block text-xs font-medium text-slate-700 mb-1">Kode Otorisasi Admin</label>
+          <input id="adminPinInput" type="password" required placeholder="Masukkan kode otorisasi admin" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="forgotNewPass" class="block text-xs font-medium text-slate-700 mb-1">Password Baru</label>
+          <input id="forgotNewPass" type="password" required minlength="4" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="forgotConfirmPass" class="block text-xs font-medium text-slate-700 mb-1">Ulangi Password Baru</label>
+          <input id="forgotConfirmPass" type="password" required minlength="4" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div id="forgotPassError" class="hidden text-xs font-medium text-rose-600"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modalForgotPass" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium">Reset Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Tambah Kelas -->
+  <div id="modalAddClass" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Tambah Kelas Baru</h3>
+        <button type="button" data-close-modal="modalAddClass" class="text-slate-400 hover:text-slate-600 p-1">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="formAddClass" class="space-y-4">
+        <div>
+          <label for="inputClassName" class="block text-sm font-medium text-slate-700 mb-1">Nama Kelas <span class="text-rose-500">*</span></label>
+          <input id="inputClassName" type="text" required placeholder="Contoh: XII IPA 2 atau XI RPL 1" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="inputHomeroom" class="block text-sm font-medium text-slate-700 mb-1">Wali Pengajian (Opsional)</label>
+          <input id="inputHomeroom" type="text" placeholder="Contoh: Ibu Siti Aminah, S.Pd" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modalAddClass" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium">Simpan Kelas</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Tambah Siswa -->
+  <div id="modalAddStudent" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Tambah Siswa ke <span id="modalClassLabel" class="text-indigo-600"></span></h3>
+        <button type="button" data-close-modal="modalAddStudent" class="text-slate-400 hover:text-slate-600 p-1">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="formAddStudent" class="space-y-4">
+        <div>
+          <label for="inputStudentNames" class="block text-sm font-medium text-slate-700 mb-1">Daftar Siswa (Bisa sertakan NIS untuk Barcode) <span class="text-rose-500">*</span></label>
+          <textarea id="inputStudentNames" rows="5" required placeholder="Format per baris: NIS, Nama Siswa (atau Nama saja):&#10;1007, Ahmad Fauzi&#10;1008, Budi Santoso&#10;Citra Lestari" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          <p class="text-xs text-slate-500 mt-1">Tips: Bisa menempel 2 kolom (NIS &amp; Nama) langsung dari Excel, atau dipisah koma.</p>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modalAddStudent" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium">Tambahkan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Konfirmasi Umum -->
+  <div id="modalConfirm" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+      <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Konfirmasi</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600 mt-2"></p>
+      <div class="flex justify-end gap-2 mt-5">
+        <button id="btnConfirmCancel" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">Batal</button>
+        <button id="btnConfirmOk" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium transition-opacity">
+    <span id="toastMsg"></span>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'absensi_kelas_digital_v1';
+      const STATUSES = [
+        { key: 'HADIR', label: 'HADIR', active: 'bg-emerald-600 text-white border-emerald-600 shadow-xs', idle: 'bg-white text-slate-600 border-slate-200 hover:border-emerald-300 hover:text-emerald-700', cardBg: 'bg-emerald-50 border-emerald-200 text-emerald-700' },
+        { key: 'IZIN',  label: 'IZIN',  active: 'bg-sky-600 text-white border-sky-600 shadow-xs',     idle: 'bg-white text-slate-600 border-slate-200 hover:border-sky-300 hover:text-sky-700',     cardBg: 'bg-sky-50 border-sky-200 text-sky-700' },
+        { key: 'SDC',   label: 'SDC',   active: 'bg-violet-600 text-white border-violet-600 shadow-xs', idle: 'bg-white text-slate-600 border-slate-200 hover:border-violet-300 hover:text-violet-700', cardBg: 'bg-violet-50 border-violet-200 text-violet-700' },
+        { key: 'SAKIT', label: 'SAKIT', active: 'bg-amber-500 text-white border-amber-500 shadow-xs',  idle: 'bg-white text-slate-600 border-slate-200 hover:border-amber-300 hover:text-amber-700',  cardBg: 'bg-amber-50 border-amber-200 text-amber-700' },
+        { key: 'ALFA',  label: 'ALFA',  active: 'bg-rose-600 text-white border-rose-600 shadow-xs',   idle: 'bg-white text-slate-600 border-slate-200 hover:border-rose-300 hover:text-rose-700',   cardBg: 'bg-rose-50 border-rose-200 text-rose-700' }
+      ];
+
+      function getTodayISO() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function createDefaultState() {
+        const today = getTodayISO();
+        return {
+          activeClassId: 'cls_1',
+          activeDate: today,
+          activeTab: 'absen',
+          classes: [
+            {
+              id: 'cls_1',
+              name: 'X IPA 1',
+              homeroom: 'Bpk. Hendra Wijaya, S.Pd',
+              students: [
+                { id: 's_101', name: 'Aditya Pratama', nis: '1001' },
+                { id: 's_102', name: 'Aulia Rahmawati', nis: '1002' },
+                { id: 's_103', name: 'Bagus Setiawan', nis: '1003' },
+                { id: 's_104', name: 'Citra Dewi Lestari', nis: '1004' },
+                { id: 's_105', name: 'Dimas Saputra', nis: '1005' },
+                { id: 's_106', name: 'Nadia Putri Kusuma', nis: '1006' }
+              ]
+            },
+            {
+              id: 'cls_2',
+              name: 'XI RPL 2',
+              homeroom: 'Ibu Rina Kartika, S.Kom',
+              students: [
+                { id: 's_201', name: 'Fajar Nugroho', nis: '2001' },
+                { id: 's_202', name: 'Gita Permata', nis: '2002' },
+                { id: 's_203', name: 'Hafizh Alfarizi', nis: '2003' },
+                { id: 's_204', name: 'Intan Maharani', nis: '2004' }
+              ]
+            }
+          ],
+          // records[classId][dateISO][studentId] = { status: 'ALFA', note: '' }
+          records: {}
+        };
+      }
+
+      let state = loadState();
+      let confirmCallback = null;
+      let toastTimer = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.classes)) {
+              if (!parsed.activeDate) parsed.activeDate = getTodayISO();
+              if (!parsed.activeTab) parsed.activeTab = 'absen';
+              if (!parsed.records) parsed.records = {};
+              if (!parsed.sesi) parsed.sesi = 'KELOMPOK';
+              return parsed;
+            }
+          }
+        } catch (e) {
+          // Ignore storage errors in restricted environments
+        }
+        return createDefaultState();
+      }
+
+      const IDB_NAME = 'absensi_ckm2_db';
+      const IDB_STORE = 'kv';
+      let idbWriteWarned = false;
+
+      function idbPut(key, value) {
+        if (!window.indexedDB) return;
+        try {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+              req.result.createObjectStore(IDB_STORE);
+            }
+          };
+          req.onsuccess = () => {
+            try {
+              const tx = req.result.transaction(IDB_STORE, 'readwrite');
+              tx.objectStore(IDB_STORE).put(value, key);
+            } catch (e) {}
+          };
+        } catch (e) {}
+      }
+
+      function idbGet(key) {
+        return new Promise(resolve => {
+          if (!window.indexedDB) { resolve(null); return; }
+          try {
+            const req = indexedDB.open(IDB_NAME, 1);
+            req.onupgradeneeded = () => {
+              if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+                req.result.createObjectStore(IDB_STORE);
+              }
+            };
+            req.onsuccess = () => {
+              try {
+                const tx = req.result.transaction(IDB_STORE, 'readonly');
+                const getReq = tx.objectStore(IDB_STORE).get(key);
+                getReq.onsuccess = () => resolve(getReq.result || null);
+                getReq.onerror = () => resolve(null);
+              } catch (e) { resolve(null); }
+            };
+            req.onerror = () => resolve(null);
+          } catch (e) { resolve(null); }
+        });
+      }
+
+      function saveState() {
+        const serialized = JSON.stringify(state);
+        try {
+          localStorage.setItem(STORAGE_KEY, serialized);
+        } catch (e) {
+          if (!idbWriteWarned) {
+            idbWriteWarned = true;
+            showToast('Peringatan: Penyimpanan browser terbatas, gunakan Backup Data.');
+          }
+        }
+        idbPut(STORAGE_KEY, serialized);
+      }
+
+      function getActiveClass() {
+        return state.classes.find(c => c.id === state.activeClassId) || state.classes[0] || null;
+      }
+
+      function ensureDayDefaultAlfa(cls, dateISO) {
+        if (!cls || !dateISO) return {};
+        if (!state.records[cls.id]) state.records[cls.id] = {};
+        if (!state.records[cls.id][dateISO]) state.records[cls.id][dateISO] = {};
+        const dayMap = state.records[cls.id][dateISO];
+        let changed = false;
+        cls.students.forEach(st => {
+          if (!dayMap[st.id] || !dayMap[st.id].status) {
+            dayMap[st.id] = { status: 'ALFA', note: (dayMap[st.id] && dayMap[st.id].note) ? dayMap[st.id].note : '' };
+            changed = true;
+          }
+        });
+        if (changed) saveState();
+        return dayMap;
+      }
+
+      function getDayRecords(classId, dateISO) {
+        const cls = state.classes.find(c => c.id === classId);
+        if (cls && cls.id === getActiveClass()?.id && dateISO === state.activeDate) {
+          return ensureDayDefaultAlfa(cls, dateISO);
+        }
+        if (!state.records[classId]) return {};
+        return state.records[classId][dateISO] || {};
+      }
+
+      function formatNowTime() {
+        return new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/\./g, ':');
+      }
+
+      function setStudentRecord(studentId, status, note, explicitScanTime) {
+        const cls = getActiveClass();
+        if (!cls) return;
+        if (!state.records[cls.id]) state.records[cls.id] = {};
+        if (!state.records[cls.id][state.activeDate]) state.records[cls.id][state.activeDate] = {};
+
+        const prev = state.records[cls.id][state.activeDate][studentId] || { status: '', note: '', scanTime: '' };
+        const nextStatus = status !== undefined ? status : prev.status;
+        let nextScanTime = prev.scanTime || '';
+
+        if (explicitScanTime !== undefined) {
+          nextScanTime = explicitScanTime;
+        } else if (status !== undefined) {
+          if (nextStatus === 'HADIR') {
+            if (prev.status !== 'HADIR' || !nextScanTime) {
+              nextScanTime = formatNowTime();
+            }
+          } else {
+            nextScanTime = '';
+          }
+        }
+
+        state.records[cls.id][state.activeDate][studentId] = {
+          status: nextStatus,
+          note: note !== undefined ? note : prev.note,
+          scanTime: nextScanTime
+        };
+        saveState();
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        const toastMsg = document.getElementById('toastMsg');
+        toastMsg.textContent = msg;
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 2600);
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        confirmCallback = onConfirm;
+        document.getElementById('modalConfirm').classList.remove('hidden');
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.add('hidden');
+      }
+
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function renderClassSelect() {
+        const select = document.getElementById('classSelect');
+        select.innerHTML = '';
+        if (state.classes.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = 'Belum ada kelas (Klik + Kelas)';
+          select.appendChild(opt);
+          return;
+        }
+        state.classes.forEach(cls => {
+          const opt = document.createElement('option');
+          opt.value = cls.id;
+          opt.textContent = cls.homeroom
+            ? `${cls.name} (${cls.students.length} siswa) — ${cls.homeroom}`
+            : `${cls.name} (${cls.students.length} siswa)`;
+          if (cls.id === state.activeClassId) opt.selected = true;
+          select.appendChild(opt);
+        });
+      }
+
+      function renderSummaryCards() {
+        const cls = getActiveClass();
+        const container = document.getElementById('summaryCards');
+        if (!cls) {
+          container.innerHTML = '';
+          return;
+        }
+        const dayRec = getDayRecords(cls.id, state.activeDate);
+        const counts = { TOTAL: cls.students.length, HADIR: 0, IZIN: 0, SDC: 0, SAKIT: 0, ALFA: 0 };
+
+        cls.students.forEach(st => {
+          const rec = dayRec[st.id];
+          if (rec && rec.status && counts[rec.status] !== undefined) {
+            counts[rec.status]++;
+          }
+        });
+
+        let html = `
+          <div class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
+            <div class="text-xs font-semibold text-slate-500 uppercase">Total Siswa</div>
+            <div class="text-2xl font-bold text-slate-900 mt-1">${counts.TOTAL}</div>
+          </div>
+        `;
+
+        STATUSES.forEach(st => {
+          const pct = counts.TOTAL > 0 ? Math.round((counts[st.key] / counts.TOTAL) * 100) : 0;
+          html += `
+            <div class="rounded-2xl border p-3.5 shadow-xs ${st.cardBg}">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase">${st.label}</span>
+                <span class="text-[11px] font-semibold opacity-80">${pct}%</span>
+              </div>
+              <div class="text-2xl font-bold mt-1">${counts[st.key]}</div>
+            </div>
+          `;
+        });
+
+        container.innerHTML = html;
+      }
+
+      function renderStudentTable() {
+        const cls = getActiveClass();
+        const tbody = document.getElementById('studentTableBody');
+        const emptyState = document.getElementById('emptyStudentState');
+        if (!cls) {
+          tbody.innerHTML = '';
+          emptyState.classList.remove('hidden');
+          return;
+        }
+
+        const query = document.getElementById('searchInput').value.trim().toLowerCase();
+        const filter = document.getElementById('statusFilter').value;
+        const dayRec = getDayRecords(cls.id, state.activeDate);
+
+        const filtered = cls.students.filter(st => {
+          const matchText = !query || st.name.toLowerCase().includes(query) || (st.nis && st.nis.toLowerCase().includes(query));
+          const rec = dayRec[st.id];
+          const status = rec ? rec.status : '';
+          let matchStatus = true;
+          if (filter === 'UNSET') matchStatus = !status;
+          else if (filter !== 'ALL') matchStatus = status === filter;
+          return matchText && matchStatus;
+        });
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = '';
+          emptyState.classList.remove('hidden');
+          return;
+        }
+        emptyState.classList.add('hidden');
+
+        tbody.innerHTML = filtered.map((st, idx) => {
+          const rec = dayRec[st.id] || { status: '', note: '' };
+          const buttonsHtml = STATUSES.map(s => {
+            const isActive = rec.status === s.key;
+            return `<button type="button" data-action="set-status" data-student-id="${escapeHTML(st.id)}" data-status="${s.key}" class="status-btn px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${isActive ? s.active : s.idle}">${s.label}</button>`;
+          }).join('');
+
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3 px-4 text-center text-slate-500 font-medium">${idx + 1}</td>
+              <td class="py-3 px-4">
+                <div class="font-semibold text-slate-900">${escapeHTML(st.name)}</div>
+                <div class="flex flex-wrap items-center gap-2 mt-0.5">
+                  ${st.nis ? `<span class="text-xs text-slate-400">NIS: ${escapeHTML(st.nis)}</span>` : ''}
+                  ${rec.scanTime ? `<span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md">Masuk: ${escapeHTML(rec.scanTime)}</span>` : ''}
+                </div>
+              </td>
+              <td class="py-3 px-4">
+                <div class="flex flex-wrap gap-1.5">${buttonsHtml}</div>
+              </td>
+              <td class="py-3 px-4">
+                <input type="text" data-action="set-note" data-student-id="${escapeHTML(st.id)}" value="${escapeHTML(rec.note || '')}" placeholder="Tambah catatan..." class="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+              </td>
+              <td class="py-3 px-4 text-center no-print">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" data-action="edit-student" data-student-id="${escapeHTML(st.id)}" title="Edit siswa" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                  </button>
+                  <button type="button" data-action="delete-student" data-student-id="${escapeHTML(st.id)}" title="Hapus siswa" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function formatISOFromLocal(dt) {
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const d = String(dt.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function getFilteredRekapDates(classRecords) {
+        const allDates = Object.keys(classRecords).sort();
+        const typeEl = document.getElementById('rekapPeriodType');
+        const type = typeEl ? typeEl.value : 'ALL';
+
+        if (type === 'DAY') {
+          const dayVal = document.getElementById('rekapDayDate').value || state.activeDate || getTodayISO();
+          const dates = allDates.filter(d => d === dayVal);
+          const parts = dayVal.split('-').map(Number);
+          const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+          const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+          const dayName = dayNames[dt.getDay()] || '';
+          return {
+            type: 'Harian',
+            dates,
+            label: `Harian (${dayName}, ${dayVal})`
+          };
+        }
+
+        if (type === 'RANGE') {
+          let startVal = document.getElementById('rekapStartDate').value || state.activeDate || getTodayISO();
+          let endVal = document.getElementById('rekapEndDate').value || state.activeDate || getTodayISO();
+          if (startVal > endVal) {
+            const tmp = startVal;
+            startVal = endVal;
+            endVal = tmp;
+          }
+          const dates = allDates.filter(d => d >= startVal && d <= endVal);
+          return {
+            type: 'Tanggal',
+            dates,
+            label: `Periode Tanggal (${startVal} s.d. ${endVal})`
+          };
+        }
+
+        if (type === 'WEEK') {
+          const refStr = document.getElementById('rekapWeekDate').value || state.activeDate || getTodayISO();
+          const parts = refStr.split('-').map(Number);
+          const ref = new Date(parts[0], parts[1] - 1, parts[2]);
+          const day = ref.getDay();
+          const diffToMon = day === 0 ? -6 : 1 - day;
+          const mon = new Date(ref);
+          mon.setDate(ref.getDate() + diffToMon);
+          const sun = new Date(mon);
+          sun.setDate(mon.getDate() + 6);
+          const monISO = formatISOFromLocal(mon);
+          const sunISO = formatISOFromLocal(sun);
+          const dates = allDates.filter(d => d >= monISO && d <= sunISO);
+          return {
+            type: 'Mingguan',
+            dates,
+            label: `Mingguan (${monISO} s.d. ${sunISO})`
+          };
+        }
+
+        if (type === 'MONTH') {
+          const monthVal = document.getElementById('rekapMonthInput').value || (state.activeDate || getTodayISO()).slice(0, 7);
+          const dates = allDates.filter(d => d.startsWith(monthVal));
+          const [y, m] = monthVal.split('-');
+          const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+          const mName = monthNames[parseInt(m, 10) - 1] || m;
+          return {
+            type: 'Bulanan',
+            dates,
+            label: `Bulanan (${mName} ${y})`
+          };
+        }
+
+        return {
+          type: 'Semua',
+          dates: allDates,
+          label: allDates.length > 0 ? `Semua Waktu (${allDates[0]} s.d. ${allDates[allDates.length - 1]})` : 'Semua Waktu'
+        };
+      }
+
+      function renderRekapTable() {
+        const cls = getActiveClass();
+        const tbody = document.getElementById('rekapTableBody');
+        const title = document.getElementById('rekapTitle');
+        const subtitle = document.getElementById('rekapSubtitle');
+        if (!cls) return;
+
+        const classRecords = state.records[cls.id] || {};
+        const filtered = getFilteredRekapDates(classRecords);
+        const dates = filtered.dates;
+        title.textContent = `Rekapitulasi Kelas ${cls.name}`;
+        subtitle.textContent = dates.length > 0
+          ? `${filtered.label} — ${dates.length} hari tercatat`
+          : `${filtered.label} — Belum ada data absensi pada periode ini`;
+
+        if (cls.students.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-500">Belum ada siswa di kelas ini.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = cls.students.map((st, idx) => {
+          const totals = { HADIR: 0, IZIN: 0, SDC: 0, SAKIT: 0, ALFA: 0 };
+          let recordedDays = 0;
+
+          dates.forEach(d => {
+            const rec = classRecords[d] && classRecords[d][st.id];
+            if (rec && rec.status && totals[rec.status] !== undefined) {
+              totals[rec.status]++;
+              recordedDays++;
+            }
+          });
+
+          const pct = recordedDays > 0 ? Math.round((totals.HADIR / recordedDays) * 100) : 0;
+          const badgeClass = pct >= 80 ? 'bg-emerald-100 text-emerald-800' : pct >= 60 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
+
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-4 text-center text-slate-500 font-medium">${idx + 1}</td>
+              <td class="py-3 px-4 font-semibold text-slate-900">${escapeHTML(st.name)}</td>
+              <td class="py-3 px-4 text-center font-semibold text-emerald-700">${totals.HADIR}</td>
+              <td class="py-3 px-4 text-center font-semibold text-sky-700">${totals.IZIN}</td>
+              <td class="py-3 px-4 text-center font-semibold text-violet-700">${totals.SDC}</td>
+              <td class="py-3 px-4 text-center font-semibold text-amber-700">${totals.SAKIT}</td>
+              <td class="py-3 px-4 text-center font-semibold text-rose-700">${totals.ALFA}</td>
+              <td class="py-3 px-4 text-center">
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold ${recordedDays > 0 ? badgeClass : 'bg-slate-100 text-slate-500'}">
+                  ${recordedDays > 0 ? pct + '%' : '-'}
+                </span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderTabs() {
+        const isAbsen = state.activeTab === 'absen';
+        const btnAbsen = document.getElementById('tabBtnAbsen');
+        const btnRekap = document.getElementById('tabBtnRekap');
+        const viewAbsen = document.getElementById('viewAbsen');
+        const viewRekap = document.getElementById('viewRekap');
+
+        if (isAbsen) {
+          btnAbsen.className = 'px-3.5 py-1.5 rounded-lg text-sm font-medium bg-white text-indigo-600 shadow-sm transition';
+          btnRekap.className = 'px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition';
+          viewAbsen.classList.remove('hidden');
+          viewRekap.classList.add('hidden');
+        } else {
+          btnRekap.className = 'px-3.5 py-1.5 rounded-lg text-sm font-medium bg-white text-indigo-600 shadow-sm transition';
+          btnAbsen.className = 'px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition';
+          viewRekap.classList.remove('hidden');
+          viewAbsen.classList.add('hidden');
+          renderRekapTable();
+        }
+      }
+
+      function renderAll() {
+        document.getElementById('dateInput').value = state.activeDate;
+        renderClassSelect();
+        renderSummaryCards();
+        renderStudentTable();
+        renderTabs();
+      }
+
+      // Event Listeners
+      document.getElementById('tabBtnAbsen').addEventListener('click', () => {
+        state.activeTab = 'absen';
+        saveState();
+        renderTabs();
+      });
+
+      document.getElementById('tabBtnRekap').addEventListener('click', () => {
+        if (typeof stopCameraScanner === 'function') stopCameraScanner();
+        state.activeTab = 'rekap';
+        saveState();
+        renderTabs();
+      });
+
+      document.getElementById('classSelect').addEventListener('change', (e) => {
+        state.activeClassId = e.target.value;
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('dateInput').addEventListener('change', (e) => {
+        if (e.target.value) {
+          state.activeDate = e.target.value;
+          saveState();
+          renderSummaryCards();
+          renderStudentTable();
+        }
+      });
+
+      document.getElementById('searchInput').addEventListener('input', renderStudentTable);
+      document.getElementById('statusFilter').addEventListener('change', renderStudentTable);
+
+      // Delegation for student table actions
+      document.getElementById('studentTableBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const studentId = btn.getAttribute('data-student-id');
+
+        if (action === 'set-status') {
+          const status = btn.getAttribute('data-status');
+          const cls = getActiveClass();
+          const dayRec = getDayRecords(cls.id, state.activeDate);
+          const current = dayRec[studentId] ? dayRec[studentId].status : 'ALFA';
+          const nextStatus = (current === status && status !== 'ALFA') ? 'ALFA' : status;
+          setStudentRecord(studentId, nextStatus, undefined);
+          renderSummaryCards();
+          renderStudentTable();
+        } else if (action === 'edit-student') {
+          const cls = getActiveClass();
+          const student = cls.students.find(s => s.id === studentId);
+          if (!student) return;
+          document.getElementById('editStudentIdInput').value = student.id;
+          document.getElementById('editStudentNisInput').value = student.nis || '';
+          document.getElementById('editStudentNameInput').value = student.name || '';
+          document.getElementById('modalEditStudent').classList.remove('hidden');
+          document.getElementById('editStudentNameInput').focus();
+        } else if (action === 'delete-student') {
+          const cls = getActiveClass();
+          const student = cls.students.find(s => s.id === studentId);
+          if (!student) return;
+          openConfirm('Hapus Siswa', `Hapus "${student.name}" dari kelas ${cls.name}?`, () => {
+            cls.students = cls.students.filter(s => s.id !== studentId);
+            saveState();
+            renderAll();
+            showToast(`Siswa "${student.name}" dihapus.`);
+          });
+        }
+      });
+
+      document.getElementById('studentTableBody').addEventListener('input', (e) => {
+        const input = e.target.closest('input[data-action="set-note"]');
+        if (!input) return;
+        const studentId = input.getAttribute('data-student-id');
+        setStudentRecord(studentId, undefined, input.value);
+      });
+
+      // Mark all HADIR
+      document.getElementById('btnMarkAllHadir').addEventListener('click', () => {
+        const cls = getActiveClass();
+        if (!cls || cls.students.length === 0) return;
+        cls.students.forEach(st => setStudentRecord(st.id, 'HADIR', undefined));
+        renderSummaryCards();
+        renderStudentTable();
+        showToast(`Semua siswa kelas ${cls.name} ditandai HADIR.`);
+      });
+
+      // Reset current day
+      document.getElementById('btnClearDay').addEventListener('click', () => {
+        const cls = getActiveClass();
+        if (!cls) return;
+        openConfirm('Reset Absensi Hari Ini', `Kembalikan semua status absensi kelas ${cls.name} pada tanggal ${state.activeDate} menjadi ALFA?`, () => {
+          if (!state.records[cls.id]) state.records[cls.id] = {};
+          state.records[cls.id][state.activeDate] = {};
+          cls.students.forEach(st => {
+            state.records[cls.id][state.activeDate][st.id] = { status: 'ALFA', note: '' };
+          });
+          saveState();
+          renderSummaryCards();
+          renderStudentTable();
+          showToast('Absensi hari ini direset ke ALFA semua.');
+        });
+      });
+
+      // Add Class Modal
+      document.getElementById('btnOpenAddClass').addEventListener('click', () => {
+        document.getElementById('inputClassName').value = '';
+        document.getElementById('inputHomeroom').value = '';
+        document.getElementById('modalAddClass').classList.remove('hidden');
+        document.getElementById('inputClassName').focus();
+      });
+
+      document.getElementById('formAddClass').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('inputClassName').value.trim();
+        const homeroom = document.getElementById('inputHomeroom').value.trim();
+        if (!name) return;
+
+        const newClass = {
+          id: 'cls_' + Date.now(),
+          name,
+          homeroom,
+          students: []
+        };
+        state.classes.push(newClass);
+        state.activeClassId = newClass.id;
+        saveState();
+        closeModal('modalAddClass');
+        renderAll();
+        showToast(`Kelas "${name}" berhasil ditambahkan.`);
+      });
+
+      // Edit Class Modal
+      document.getElementById('btnOpenEditClass').addEventListener('click', () => {
+        const cls = getActiveClass();
+        if (!cls) return;
+        document.getElementById('editClassNameInput').value = cls.name || '';
+        document.getElementById('editHomeroomInput').value = cls.homeroom || '';
+        document.getElementById('modalEditClass').classList.remove('hidden');
+        document.getElementById('editClassNameInput').focus();
+      });
+
+      document.getElementById('formEditClass').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cls = getActiveClass();
+        if (!cls) return;
+        const name = document.getElementById('editClassNameInput').value.trim();
+        const homeroom = document.getElementById('editHomeroomInput').value.trim();
+        if (!name) return;
+        cls.name = name;
+        cls.homeroom = homeroom;
+        saveState();
+        closeModal('modalEditClass');
+        renderAll();
+        showToast(`Data kelas "${name}" diperbarui.`);
+      });
+
+      // Edit Student Modal
+      document.getElementById('formEditStudent').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cls = getActiveClass();
+        if (!cls) return;
+        const stId = document.getElementById('editStudentIdInput').value;
+        const nis = document.getElementById('editStudentNisInput').value.trim();
+        const name = document.getElementById('editStudentNameInput').value.trim();
+        if (!name) return;
+        const student = cls.students.find(s => s.id === stId);
+        if (!student) return;
+        student.nis = nis;
+        student.name = name;
+        saveState();
+        closeModal('modalEditStudent');
+        renderAll();
+        showToast(`Data siswa "${name}" diperbarui.`);
+      });
+
+      // Backup & Restore JSON
+      document.getElementById('btnBackupJSON').addEventListener('click', () => {
+        const backup = {
+          app: 'Absensi Digital CKM2',
+          exportedAt: new Date().toISOString(),
+          state: state,
+          auth: getAuthCreds()
+        };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Backup_Absensi_CKM2_${getTodayISO()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('File backup JSON berhasil diunduh.');
+      });
+
+      document.getElementById('btnRestoreJSON').addEventListener('click', () => {
+        document.getElementById('restoreFileInput').value = '';
+        document.getElementById('restoreFileInput').click();
+      });
+
+      document.getElementById('restoreFileInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            const restoredState = parsed && parsed.state ? parsed.state : parsed;
+            if (!restoredState || !Array.isArray(restoredState.classes) || restoredState.classes.length === 0) {
+              showToast('Format file backup tidak valid.');
+              return;
+            }
+            state = restoredState;
+            if (!state.activeDate) state.activeDate = getTodayISO();
+            if (!state.activeTab) state.activeTab = 'absen';
+            if (!state.records) state.records = {};
+            saveState();
+            if (parsed.auth && parsed.auth.username && parsed.auth.password) {
+              saveAuthCreds(parsed.auth);
+            }
+            renderAll();
+            showToast('Data berhasil dipulihkan dari backup!');
+          } catch (err) {
+            showToast('Gagal membaca file backup JSON.');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Delete Class
+      document.getElementById('btnDeleteClass').addEventListener('click', () => {
+        const cls = getActiveClass();
+        if (!cls) {
+          showToast('Tidak ada kelas untuk dihapus.');
+          return;
+        }
+        openConfirm('Hapus Kelas', `Hapus kelas "${cls.name}" beserta seluruh data siswanya?`, () => {
+          state.classes = state.classes.filter(c => c.id !== cls.id);
+          delete state.records[cls.id];
+          state.activeClassId = state.classes.length > 0 ? state.classes[0].id : '';
+          saveState();
+          renderAll();
+          showToast(`Kelas "${cls.name}" berhasil dihapus.`);
+        });
+      });
+
+      // Add Student Modal
+      document.getElementById('btnOpenAddStudent').addEventListener('click', () => {
+        const cls = getActiveClass();
+        if (!cls) { showToast('Silakan tambahkan kelas terlebih dahulu.'); return; }
+        document.getElementById('modalClassLabel').textContent = cls.name;
+        document.getElementById('inputStudentNames').value = '';
+        document.getElementById('modalAddStudent').classList.remove('hidden');
+        document.getElementById('inputStudentNames').focus();
+      });
+
+      document.getElementById('formAddStudent').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const raw = document.getElementById('inputStudentNames').value;
+        const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        if (lines.length === 0) return;
+
+        const cls = getActiveClass();
+        lines.forEach((line, idx) => {
+          let nis = '';
+          let name = line;
+          const parts = line.split(/[\t,;]/).map(p => p.trim()).filter(Boolean);
+          if (parts.length >= 2) {
+            nis = parts[0];
+            name = parts.slice(1).join(' ');
+          }
+          cls.students.push({
+            id: 's_' + Date.now() + '_' + idx,
+            name,
+            nis
+          });
+        });
+        saveState();
+        closeModal('modalAddStudent');
+        renderAll();
+        showToast(`${lines.length} siswa ditambahkan ke ${cls.name}.`);
+      });
+
+      // Copy WhatsApp-style Report
+      document.getElementById('btnCopyWA').addEventListener('click', () => {
+        const cls = getActiveClass();
+        if (!cls) return;
+        const dayRec = getDayRecords(cls.id, state.activeDate);
+        const groups = { HADIR: [], IZIN: [], SDC: [], SAKIT: [], ALFA: [], BELUM: [] };
+
+        cls.students.forEach(st => {
+          const rec = dayRec[st.id];
+          const status = rec && rec.status ? rec.status : 'BELUM';
+          const note = rec && rec.note ? ` (${rec.note})` : '';
+          groups[status].push(`${st.name}${note}`);
+        });
+
+        let text = `*LAPORAN ABSENSI KELAS ${cls.name}*\n`;
+        text += `Tanggal: ${state.activeDate}\n`;
+        if (cls.homeroom) text += `Wali Pengajian: ${cls.homeroom}\n`;
+        text += `Total Siswa: ${cls.students.length}\n\n`;
+        text += `• HADIR: ${groups.HADIR.length}\n`;
+        text += `• IZIN: ${groups.IZIN.length}\n`;
+        text += `• SDC: ${groups.SDC.length}\n`;
+        text += `• SAKIT: ${groups.SAKIT.length}\n`;
+        text += `• ALFA: ${groups.ALFA.length}\n`;
+
+        ['IZIN', 'SDC', 'SAKIT', 'ALFA'].forEach(k => {
+          if (groups[k].length > 0) {
+            text += `\n*Daftar ${k}:*\n` + groups[k].map((n, i) => `${i + 1}. ${n}`).join('\n') + '\n';
+          }
+        });
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast('Laporan absensi disalin ke clipboard!');
+          }).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Laporan absensi disalin ke clipboard!');
+        } catch (e) {
+          showToast('Gagal menyalin laporan.');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // Export CSV
+      document.getElementById('btnExportCSV').addEventListener('click', () => {
+        const cls = getActiveClass();
+        if (!cls) return;
+        const dayRec = getDayRecords(cls.id, state.activeDate);
+        const rows = [['No', 'Kelas', 'Tanggal', 'Nama Siswa', 'Status', 'Waktu Masuk', 'Keterangan']];
+
+        cls.students.forEach((st, idx) => {
+          const rec = dayRec[st.id] || { status: 'BELUM DIABSEN', note: '', scanTime: '' };
+          rows.push([
+            idx + 1,
+            cls.name,
+            state.activeDate,
+            st.name,
+            rec.status || 'BELUM DIABSEN',
+            rec.scanTime || '-',
+            rec.note || ''
+          ]);
+        });
+
+        const csvContent = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Absensi_${cls.name.replace(/\s+/g, '_')}_${state.activeDate}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('File CSV berhasil diunduh.');
+      });
+
+      // Export Rekap PDF
+      document.getElementById('btnExportRekapPDF').addEventListener('click', () => {
+        const cls = getActiveClass();
+        if (!cls) return;
+
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          window.print();
+          return;
+        }
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const classRecords = state.records[cls.id] || {};
+        const filtered = getFilteredRekapDates(classRecords);
+        const dates = filtered.dates;
+        const sesiLabel = (document.getElementById('rekapSesiInput')?.value || state.sesi || 'KELOMPOK').trim().toUpperCase();
+        const periode = dates.length > 0 ? `${filtered.label} — ${dates.length} hari` : `${filtered.label}`;
+
+        doc.setFontSize(13);
+        doc.setFont(undefined, 'bold');
+        doc.text('LAPORAN REKAPITULASI PRESENSI', 14, 16);
+
+        doc.setFontSize(9.5);
+        doc.setFont(undefined, 'normal');
+        let metaY = 22;
+        doc.text(`Kelas: ${cls.name}`, 14, metaY);
+        metaY += 5;
+        doc.text(`Sesi: ${sesiLabel}`, 14, metaY);
+        metaY += 5;
+        if (cls.homeroom) {
+          doc.text(`Wali Pengajian: ${cls.homeroom}`, 14, metaY);
+          metaY += 5;
+        }
+        doc.text(`Periode: ${periode}`, 14, metaY);
+        metaY += 5;
+
+        const grandTotals = { HADIR: 0, IZIN: 0, SDC: 0, SAKIT: 0, ALFA: 0 };
+        let grandRecordedDays = 0;
+
+        const bodyRows = cls.students.map((st, idx) => {
+          const totals = { HADIR: 0, IZIN: 0, SDC: 0, SAKIT: 0, ALFA: 0 };
+          let recordedDays = 0;
+          let singleStatus = '';
+          let jamMasuk = '-';
+
+          dates.forEach(d => {
+            const rec = classRecords[d] && classRecords[d][st.id];
+            if (rec && rec.status && totals[rec.status] !== undefined) {
+              totals[rec.status]++;
+              grandTotals[rec.status]++;
+              recordedDays++;
+              grandRecordedDays++;
+              singleStatus = rec.status;
+              if (rec.status === 'HADIR' && rec.scanTime) {
+                jamMasuk = dates.length <= 1
+                  ? rec.scanTime.slice(0, 5)
+                  : `${rec.scanTime.slice(0, 5)} (${d.slice(8, 10)}/${d.slice(5, 7)})`;
+              }
+            }
+          });
+
+          let statusDisplay = 'ALFA';
+          if (dates.length <= 1) {
+            statusDisplay = singleStatus || 'ALFA';
+          } else {
+            const pct = recordedDays > 0 ? Math.round((totals.HADIR / recordedDays) * 100) + '%' : '0%';
+            statusDisplay = `H:${totals.HADIR} I:${totals.IZIN} S:${totals.SAKIT + totals.SDC} A:${totals.ALFA} (${pct})`;
+          }
+
+          return [
+            idx + 1,
+            st.nis || '-',
+            (st.name || '').toUpperCase(),
+            sesiLabel,
+            jamMasuk,
+            statusDisplay
+          ];
+        });
+
+        const overallPct = grandRecordedDays > 0 ? Math.round((grandTotals.HADIR / grandRecordedDays) * 100) + '%' : '-';
+        doc.setFont(undefined, 'bold');
+        doc.text(`Persentase Kehadiran Keseluruhan Murid: ${overallPct}`, 14, metaY);
+        doc.setFont(undefined, 'normal');
+
+        if (typeof doc.autoTable === 'function') {
+          doc.autoTable({
+            startY: metaY + 4,
+            head: [['No', 'NIS', 'Nama Siswa', 'Sesi', 'Jam Masuk', 'Status']],
+            body: bodyRows,
+            theme: 'plain',
+            styles: {
+              fontSize: 8.5,
+              cellPadding: { top: 2.2, right: 2.5, bottom: 2.2, left: 2.5 },
+              textColor: [30, 41, 59],
+              lineColor: [203, 213, 225],
+              lineWidth: { bottom: 0.2 }
+            },
+            headStyles: {
+              fillColor: [29, 112, 184],
+              textColor: 255,
+              fontStyle: 'bold',
+              lineWidth: 0
+            },
+            columnStyles: {
+              0: { halign: 'center', cellWidth: 10 },
+              1: { halign: 'left', cellWidth: 24 },
+              2: { halign: 'left' },
+              3: { halign: 'center', cellWidth: 24 },
+              4: { halign: 'center', cellWidth: 24 },
+              5: { halign: 'center', cellWidth: 28, fontStyle: 'bold' }
+            },
+            didParseCell: function (data) {
+              if (data.section === 'body' && data.column.index === 5) {
+                const val = String(data.cell.raw || '').toUpperCase();
+                if (val === 'HADIR') {
+                  data.cell.styles.textColor = [22, 163, 74];
+                } else if (val === 'IZIN' || val === 'SAKIT') {
+                  data.cell.styles.textColor = [217, 119, 6];
+                } else if (val === 'SDC') {
+                  data.cell.styles.textColor = [109, 40, 217];
+                } else if (val === 'ALFA' || val === 'ALPHA') {
+                  data.cell.styles.textColor = [220, 38, 38];
+                }
+              }
+            }
+          });
+        }
+
+        doc.save(`Rekap_Absensi_CKM2_${cls.name.replace(/\s+/g, '_')}_${filtered.type}.pdf`);
+        showToast('Laporan PDF rekap berhasil diunduh.');
+      });
+
+      // Reset all data
+      document.getElementById('btnResetAllData').addEventListener('click', () => {
+        openConfirm('Reset Semua Data', 'Kembalikan semua kelas, siswa, dan riwayat absensi ke data contoh awal?', () => {
+          state = createDefaultState();
+          saveState();
+          renderAll();
+          showToast('Data dikembalikan ke pengaturan awal.');
+        });
+      });
+
+      // Modal close & confirm bindings
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          closeModal(btn.getAttribute('data-close-modal'));
+        });
+      });
+
+      document.getElementById('btnConfirmCancel').addEventListener('click', () => {
+        confirmCallback = null;
+        closeModal('modalConfirm');
+      });
+
+      document.getElementById('btnConfirmOk').addEventListener('click', () => {
+        const cb = confirmCallback;
+        confirmCallback = null;
+        closeModal('modalConfirm');
+        if (cb) cb();
+      });
+
+      // Barcode Scanner Logic
+      let audioCtx = null;
+      function playBeep(success) {
+        if (!document.getElementById('chkBeepSound').checked) return;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = success ? 880 : 280;
+          gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (success ? 0.14 : 0.25));
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + (success ? 0.14 : 0.25));
+        } catch (e) {
+          // Ignore audio errors
+        }
+      }
+
+      function showScanFeedback(ok, text) {
+        const el = document.getElementById('scanFeedback');
+        el.textContent = text;
+        el.className = ok
+          ? 'mt-2 text-xs font-semibold px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 border border-emerald-200'
+          : 'mt-2 text-xs font-semibold px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 bg-rose-100 text-rose-800 border border-rose-200';
+      }
+
+      const barcodeInput = document.getElementById('barcodeInput');
+      const chkAutoFocusScan = document.getElementById('chkAutoFocusScan');
+
+      function processScannedCode(rawCode) {
+        const code = String(rawCode || '').trim();
+        if (!code) return;
+        const cls = getActiveClass();
+        if (!cls) {
+          playBeep(false);
+          showScanFeedback(false, '✕ Belum ada kelas aktif.');
+          return;
+        }
+        const lowerCode = code.toLowerCase();
+        const student = cls.students.find(st =>
+          (st.nis && st.nis.toLowerCase() === lowerCode) ||
+          st.name.toLowerCase() === lowerCode
+        );
+
+        if (student) {
+          const nowTime = formatNowTime();
+          setStudentRecord(student.id, 'HADIR', undefined, nowTime);
+          renderSummaryCards();
+          renderStudentTable();
+          playBeep(true);
+          showScanFeedback(true, `✓ ${student.name} (${student.nis || '-'}) ditandai HADIR pada ${nowTime}`);
+        } else {
+          const otherClass = state.classes.find(c =>
+            c.id !== cls.id && c.students.some(st => st.nis && st.nis.toLowerCase() === lowerCode)
+          );
+          playBeep(false);
+          if (otherClass) {
+            showScanFeedback(false, `✕ Kode "${code}" terdaftar di kelas ${otherClass.name}, bukan di ${cls.name}.`);
+          } else {
+            showScanFeedback(false, `✕ Kode "${code}" tidak ditemukan di kelas ${cls.name}.`);
+          }
+        }
+      }
+
+      barcodeInput.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        const code = barcodeInput.value.trim();
+        barcodeInput.value = '';
+        processScannedCode(code);
+      });
+
+      // Camera / Webcam QR & Barcode Scanner (html5-qrcode)
+      let html5QrInstance = null;
+      let isCameraRunning = false;
+      let lastCamCode = '';
+      let lastCamTime = 0;
+
+      async function stopCameraScanner() {
+        const panel = document.getElementById('cameraScanPanel');
+        const btnText = document.getElementById('btnToggleCamText');
+        if (html5QrInstance && isCameraRunning) {
+          try {
+            await html5QrInstance.stop();
+          } catch (e) {}
+        }
+        isCameraRunning = false;
+        panel.classList.add('hidden');
+        btnText.textContent = 'Scan Kamera / Webcam';
+      }
+
+      async function startCameraWithId(cameraIdOrConfig) {
+        if (typeof Html5Qrcode === 'undefined') {
+          showToast('Library kamera belum termuat. Periksa koneksi internet.');
+          return;
+        }
+        if (!html5QrInstance) {
+          html5QrInstance = new Html5Qrcode('qrReader');
+        }
+        if (isCameraRunning) {
+          try { await html5QrInstance.stop(); } catch (e) {}
+          isCameraRunning = false;
+        }
+        const config = {
+          fps: 10,
+          qrbox: { width: 220, height: 220 },
+          aspectRatio: 1.333334
+        };
+        try {
+          await html5QrInstance.start(
+            cameraIdOrConfig,
+            config,
+            (decodedText) => {
+              const now = Date.now();
+              if (decodedText === lastCamCode && (now - lastCamTime) < 2200) return;
+              lastCamCode = decodedText;
+              lastCamTime = now;
+              processScannedCode(decodedText);
+            },
+            () => {}
+          );
+          isCameraRunning = true;
+        } catch (err) {
+          isCameraRunning = false;
+          showScanFeedback(false, '✕ Gagal mengakses kamera. Pastikan izin kamera diizinkan & situs dibuka lewat HTTPS.');
+        }
+      }
+
+      async function openCameraScanner() {
+        const panel = document.getElementById('cameraScanPanel');
+        const btnText = document.getElementById('btnToggleCamText');
+        const camSelect = document.getElementById('cameraSelect');
+        if (typeof Html5Qrcode === 'undefined') {
+          showToast('Library kamera belum termuat. Periksa koneksi internet.');
+          return;
+        }
+        panel.classList.remove('hidden');
+        btnText.textContent = 'Kamera Aktif';
+        try {
+          const devices = await Html5Qrcode.getCameras();
+          camSelect.innerHTML = '';
+          if (devices && devices.length > 0) {
+            let preferredIndex = 0;
+            devices.forEach((dev, idx) => {
+              const opt = document.createElement('option');
+              opt.value = dev.id;
+              opt.textContent = dev.label || `Kamera ${idx + 1}`;
+              camSelect.appendChild(opt);
+              if (/back|rear|belakang|environment/i.test(dev.label || '')) {
+                preferredIndex = idx;
+              }
+            });
+            camSelect.selectedIndex = preferredIndex;
+            await startCameraWithId(devices[preferredIndex].id);
+          } else {
+            await startCameraWithId({ facingMode: 'environment' });
+          }
+        } catch (e) {
+          await startCameraWithId({ facingMode: 'environment' });
+        }
+      }
+
+      document.getElementById('btnToggleCamScan').addEventListener('click', () => {
+        const panel = document.getElementById('cameraScanPanel');
+        if (panel.classList.contains('hidden')) openCameraScanner();
+        else stopCameraScanner();
+      });
+
+      document.getElementById('btnCloseCamScan').addEventListener('click', stopCameraScanner);
+
+      document.getElementById('cameraSelect').addEventListener('change', (e) => {
+        const id = e.target.value;
+        if (id) startCameraWithId(id);
+      });
+
+      chkAutoFocusScan.addEventListener('change', () => {
+        if (chkAutoFocusScan.checked) {
+          barcodeInput.focus();
+          showToast('Kunci fokus scanner aktif.');
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!chkAutoFocusScan.checked || state.activeTab !== 'absen') return;
+        if (e.target.closest('input, select, textarea, button')) return;
+        barcodeInput.focus();
+      });
+
+      // Rekap Period Filter Listeners
+      const rekapPeriodType = document.getElementById('rekapPeriodType');
+      const rekapDayDate = document.getElementById('rekapDayDate');
+      const rekapStartDate = document.getElementById('rekapStartDate');
+      const rekapEndDate = document.getElementById('rekapEndDate');
+      const rekapWeekDate = document.getElementById('rekapWeekDate');
+      const rekapMonthInput = document.getElementById('rekapMonthInput');
+      const defaultDateVal = state.activeDate || getTodayISO();
+      rekapDayDate.value = defaultDateVal;
+      rekapStartDate.value = defaultDateVal;
+      rekapEndDate.value = defaultDateVal;
+      rekapWeekDate.value = defaultDateVal;
+      rekapMonthInput.value = defaultDateVal.slice(0, 7);
+      const rekapSesiInput = document.getElementById('rekapSesiInput');
+      if (rekapSesiInput) {
+        rekapSesiInput.value = state.sesi || 'KELOMPOK';
+        rekapSesiInput.addEventListener('input', () => {
+          state.sesi = rekapSesiInput.value.trim() || 'KELOMPOK';
+          saveState();
+        });
+      }
+
+      function updateRekapFilterUI() {
+        const val = rekapPeriodType.value;
+        document.getElementById('rekapDayWrap').classList.toggle('hidden', val !== 'DAY');
+        document.getElementById('rekapRangeWrap').classList.toggle('hidden', val !== 'RANGE');
+        document.getElementById('rekapWeekWrap').classList.toggle('hidden', val !== 'WEEK');
+        document.getElementById('rekapMonthWrap').classList.toggle('hidden', val !== 'MONTH');
+        renderRekapTable();
+      }
+
+      rekapPeriodType.addEventListener('change', updateRekapFilterUI);
+      rekapDayDate.addEventListener('change', renderRekapTable);
+      rekapStartDate.addEventListener('change', renderRekapTable);
+      rekapEndDate.addEventListener('change', renderRekapTable);
+      rekapWeekDate.addEventListener('change', renderRekapTable);
+      rekapMonthInput.addEventListener('change', renderRekapTable);
+
+      // Auth & Login Logic
+      const AUTH_KEY = 'absensi_ckm2_auth_v1';
+      const SESSION_KEY = 'absensi_ckm2_logged_in';
+
+      function getAuthCreds() {
+        try {
+          const raw = localStorage.getItem(AUTH_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.username && parsed.password) {
+              if (!parsed.adminPin) parsed.adminPin = 'CKM2-ADMIN';
+              return parsed;
+            }
+          }
+        } catch (e) {}
+        return { username: 'admin', password: 'ckm2026', adminPin: 'CKM2-ADMIN' };
+      }
+
+      function saveAuthCreds(creds) {
+        const serialized = JSON.stringify(creds);
+        try {
+          localStorage.setItem(AUTH_KEY, serialized);
+        } catch (e) {}
+        idbPut(AUTH_KEY, serialized);
+      }
+
+      function isLoggedIn() {
+        try {
+          return sessionStorage.getItem(SESSION_KEY) === '1';
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function setLoggedIn(flag) {
+        try {
+          if (flag) sessionStorage.setItem(SESSION_KEY, '1');
+          else sessionStorage.removeItem(SESSION_KEY);
+        } catch (e) {}
+      }
+
+      function applyAuthUI(loggedIn) {
+        const loginScreen = document.getElementById('loginScreen');
+        const appWrapper = document.getElementById('appWrapper');
+        if (loggedIn) {
+          try {
+            if (localStorage.getItem(STORAGE_KEY)) {
+              state = loadState();
+            }
+          } catch (e) {}
+          loginScreen.classList.add('hidden');
+          appWrapper.classList.remove('hidden');
+          renderAll();
+        } else {
+          appWrapper.classList.add('hidden');
+          loginScreen.classList.remove('hidden');
+        }
+      }
+
+      document.getElementById('btnTogglePass').addEventListener('click', () => {
+        const inp = document.getElementById('loginPassword');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+
+      document.getElementById('formLogin').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const u = document.getElementById('loginUsername').value.trim();
+        const p = document.getElementById('loginPassword').value;
+        const creds = getAuthCreds();
+        const errEl = document.getElementById('loginError');
+
+        if (u === creds.username && p === creds.password) {
+          errEl.classList.add('hidden');
+          document.getElementById('loginPassword').value = '';
+          setLoggedIn(true);
+          applyAuthUI(true);
+          showToast('Berhasil masuk ke Absensi Digital CKM2.');
+        } else {
+          errEl.textContent = 'Username atau password salah. Silakan coba lagi.';
+          errEl.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('btnLogout').addEventListener('click', () => {
+        openConfirm('Keluar Aplikasi', 'Anda yakin ingin keluar ke halaman login?', () => {
+          if (typeof stopCameraScanner === 'function') stopCameraScanner();
+          setLoggedIn(false);
+          applyAuthUI(false);
+        });
+      });
+
+      document.getElementById('btnOpenChangePass').addEventListener('click', () => {
+        const creds = getAuthCreds();
+        document.getElementById('oldPassInput').value = '';
+        document.getElementById('newPassInput').value = '';
+        document.getElementById('confirmPassInput').value = '';
+        document.getElementById('adminPinSettingInput').value = creds.adminPin || 'CKM2-ADMIN';
+        document.getElementById('changePassError').classList.add('hidden');
+        document.getElementById('modalChangePass').classList.remove('hidden');
+        document.getElementById('oldPassInput').focus();
+      });
+
+      document.getElementById('formChangePass').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const oldP = document.getElementById('oldPassInput').value;
+        const newP = document.getElementById('newPassInput').value;
+        const confP = document.getElementById('confirmPassInput').value;
+        const newPin = document.getElementById('adminPinSettingInput').value.trim();
+        const errEl = document.getElementById('changePassError');
+        const creds = getAuthCreds();
+
+        if (oldP !== creds.password) {
+          errEl.textContent = 'Password lama tidak sesuai.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (newP !== confP) {
+          errEl.textContent = 'Konfirmasi password baru tidak cocok.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        creds.password = newP;
+        if (newPin) creds.adminPin = newPin;
+        saveAuthCreds(creds);
+        closeModal('modalChangePass');
+        showToast('Password & kode otorisasi admin berhasil diperbarui.');
+      });
+
+      document.getElementById('btnForgotPass').addEventListener('click', () => {
+        document.getElementById('adminPinInput').value = '';
+        document.getElementById('forgotNewPass').value = '';
+        document.getElementById('forgotConfirmPass').value = '';
+        document.getElementById('forgotPassError').classList.add('hidden');
+        document.getElementById('modalForgotPass').classList.remove('hidden');
+        document.getElementById('adminPinInput').focus();
+      });
+
+      document.getElementById('formForgotPass').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const pin = document.getElementById('adminPinInput').value.trim();
+        const newP = document.getElementById('forgotNewPass').value;
+        const confP = document.getElementById('forgotConfirmPass').value;
+        const errEl = document.getElementById('forgotPassError');
+        const creds = getAuthCreds();
+
+        if (pin !== creds.adminPin) {
+          errEl.textContent = 'Kode Otorisasi Admin salah. Hanya Admin yang dapat merubah password.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (newP !== confP) {
+          errEl.textContent = 'Konfirmasi password baru tidak cocok.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        creds.password = newP;
+        saveAuthCreds(creds);
+        closeModal('modalForgotPass');
+        showToast('Password berhasil direset oleh Admin.');
+      });
+
+      // Init & IndexedDB fallback recovery if localStorage was cleared
+      (async function initApp() {
+        try {
+          if (!localStorage.getItem(STORAGE_KEY)) {
+            const idbState = await idbGet(STORAGE_KEY);
+            if (idbState) {
+              localStorage.setItem(STORAGE_KEY, idbState);
+              state = loadState();
+            }
+          }
+          if (!localStorage.getItem(AUTH_KEY)) {
+            const idbAuth = await idbGet(AUTH_KEY);
+            if (idbAuth) {
+              localStorage.setItem(AUTH_KEY, idbAuth);
+            }
+          }
+        } catch (e) {}
+        applyAuthUI(isLoggedIn());
+      })();
+    })();
+  </script>
+</body>
+</html>
